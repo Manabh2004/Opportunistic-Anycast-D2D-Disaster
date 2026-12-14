@@ -1,0 +1,78 @@
+# Custom small scenario (500 m x 500 m): 24 survivor phones + 1 rescue phone, sweep, no cheating.
+# STANDALONE: run it on its own (it does not need disaster_v3.txt):
+#   one.bat custom_24s_1r_sweep_500.txt        (opens the GUI)
+#
+# IDs: survivors 0-23 (stationary), rescue phone 24 (sweeps the area).
+# Messages go from survivors to the rescue phone (ID 24).
+
+# ---- world and radio ----
+MovementModel.worldSize = 500, 500
+MovementModel.rngSeed = 1
+btInterface.transmitRange = 200
+btInterface.transmitSpeed = 250k
+
+Scenario.name = custom_24s_1r_sweep_500
+Scenario.endTime = 420
+Report.reportDir = gui_out/
+
+# ---- router (same final config as disaster_v3: tiers 2/4/6, 5% floor) ----
+Group.router = OpportunisticUnicastRouter
+Group.bufferSize = 5M
+Group.msgTtl = 5
+
+Group.initialEnergy = 0,55000
+Group.scanEnergy = 0.3
+Group.scanResponseEnergy = 0.05
+Group.transmitEnergy = 0.8
+Group.transferModel = perMessage
+Group.transferSetupTime = 0.05
+
+OpportunisticUnicastRouter.maxEnergy = 55000
+OpportunisticUnicastRouter.scoreMode = contact
+OpportunisticUnicastRouter.floorMode = fixed
+OpportunisticUnicastRouter.batteryFloor = 0.05
+OpportunisticUnicastRouter.lambda = 0.0005
+OpportunisticUnicastRouter.priority = true
+OpportunisticUnicastRouter.urgentFloorFactor = 1
+OpportunisticUnicastRouter.copiesNormal = 2
+OpportunisticUnicastRouter.copiesHigh = 4
+OpportunisticUnicastRouter.copiesCritical = 6
+
+# ---- urgency: no cheating ----
+Urgency.mode = category
+Urgency.cheaterShare = 0
+Urgency.seed = 1
+
+# ---- groups ----
+Scenario.nrofHostGroups = 2
+
+# survivors, IDs 0-23, stationary
+Group1.groupID = p
+Group1.nrofHosts = 24
+Group1.movementModel = RandomWaypoint
+Group1.speed = 0.01, 0.01
+
+# rescue phone, ID 24, lawn-mower sweep, never runs down
+Group2.groupID = r
+Group2.nrofHosts = 1
+Group2.movementModel = SweepMovement
+Group2.speed = 3, 6
+Group2.initialEnergy = 1000000
+
+# 1 band (one rescuer), lanes 250 m apart -> 2 lanes at y = 125, 375
+SweepMovement.bands = 1
+SweepMovement.laneSpacing = 250
+
+# ---- messages: about 27 in the first 2 minutes, survivors -> rescue phone ----
+Events.nrof = 1
+Events1.class = MessageEventGenerator
+Events1.prefix = M
+Events1.hosts = 0,24
+Events1.tohosts = 24,25
+Events1.time = 0, 120
+Events1.interval = 3, 6
+Events1.size = 60,250
+
+Report.nrofReports = 2
+Report.report1 = MessageStatsReport
+Report.report2 = PriorityEnergyReport
